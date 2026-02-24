@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Emparejador de Pádel</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+    textarea {
+        width: 100%;
+        height: 120px;
+        margin-bottom: 20px;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    .resultado {
+        margin-top: 20px;
+        font-size: 18px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Emparejador de Pádel</h1>
+
+<h3>Jugadores (uno por línea o separados por coma)</h3>
+<textarea id="jugadores"></textarea>
+
+<h3>Restricciones (ejemplo: Pepe: Juan, Antonio)</h3>
+<textarea id="restricciones"></textarea>
+
+<button onclick="generarParejas()">Generar parejas</button>
+
+<div class="resultado" id="resultado"></div>
+
+<script>
+function generarParejas() {
+    const jugadoresInput = document.getElementById("jugadores").value;
+    const restriccionesInput = document.getElementById("restricciones").value;
+    const resultadoDiv = document.getElementById("resultado");
+
+    let jugadores = jugadoresInput
+        .split(/[\n,]+/)
+        .map(j => j.trim())
+        .filter(j => j.length > 0);
+
+    if (jugadores.length % 2 !== 0) {
+        resultadoDiv.innerHTML = "⚠️ El número de jugadores debe ser par.";
+        return;
+    }
+
+    const restricciones = parsearRestricciones(restriccionesInput);
+
+    const parejas = encontrarParejasValidas(jugadores, restricciones);
+
+    if (!parejas) {
+        resultadoDiv.innerHTML = "❌ No se pudo encontrar una combinación válida.";
+        return;
+    }
+
+    resultadoDiv.innerHTML = parejas
+        .map(p => `${p[0]} - ${p[1]}`)
+        .join("<br>");
+}
+
+function parsearRestricciones(texto) {
+    const lineas = texto.split("\n");
+    const mapa = {};
+
+    lineas.forEach(linea => {
+        if (!linea.includes(":")) return;
+
+        const [jugador, resto] = linea.split(":");
+        const lista = resto.split(",").map(j => j.trim()).filter(j => j);
+
+        mapa[jugador.trim()] = new Set(lista);
+    });
+
+    return mapa;
+}
+
+function esValida(p1, p2, restricciones) {
+    if (restricciones[p1] && restricciones[p1].has(p2)) return false;
+    if (restricciones[p2] && restricciones[p2].has(p1)) return false;
+    return true;
+}
+
+function encontrarParejasValidas(jugadores, restricciones) {
+    jugadores = [...jugadores];
+    mezclar(jugadores);
+
+    return backtracking(jugadores, restricciones);
+}
+
+function backtracking(jugadores, restricciones, parejas = []) {
+    if (jugadores.length === 0) return parejas;
+
+    const jugador = jugadores[0];
+
+    for (let i = 1; i < jugadores.length; i++) {
+        const candidato = jugadores[i];
+
+        if (esValida(jugador, candidato, restricciones)) {
+            const restantes = jugadores.slice(1, i).concat(jugadores.slice(i + 1));
+            const nuevasParejas = [...parejas, [jugador, candidato]];
+
+            const resultado = backtracking(restantes, restricciones, nuevasParejas);
+            if (resultado) return resultado;
+        }
+    }
+
+    return null;
+}
+
+function mezclar(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+</script>
+
+</body>
+</html>
